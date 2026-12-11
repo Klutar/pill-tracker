@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Daily Pill Tracker</title>
+  <!-- Inline SVG Favicon for clean Home Screen icon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%2310b981'/%3E%3Cg transform='rotate(-45 50 50)'%3E%3Crect x='22' y='35' width='56' height='30' rx='15' fill='%23ffffff'/%3E%3Cpath d='M50 35 h13 a15 15 0 0 1 0 30 h-13 z' fill='%23d1fae5'/%3E%3C/g%3E%3C/svg%3E" />
+
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & ADAPTIVE THEME (Light & Dark Mode)
+       ========================================================================== */
+    :root {
+      --bg-app: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --border-color: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+
+      /* Status: Pending (Amber/Red) */
+      --pending-bg: #fffbeb;
+      --pending-border: #fcd34d;
+      --pending-text: #b45309;
+      --pending-badge: #fef3c7;
+      --btn-primary-bg: #ef4444;
+      --btn-primary-hover: #dc2626;
+      --btn-primary-shadow: rgba(239, 68, 68, 0.35);
+
+      /* Status: Taken (Emerald Green) */
+      --taken-bg: #ecfdf5;
+      --taken-border: #6ee7b7;
+      --taken-text: #047857;
+      --taken-badge: #d1fae5;
+      --emerald-solid: #10b981;
+
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+      --shadow-md: 0 10px 25px -5px rgba(0, 0, 0, 0.07), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-app: #090d16;
+        --bg-card: #111827;
+        --bg-subtle: #1e293b;
+        --border-color: #1f2937;
+        --text-primary: #f8fafc;
+        --text-secondary: #cbd5e1;
+        --text-muted: #64748b;
+
+        /* Status: Pending (Dark Mode) */
+        --pending-bg: rgba(245, 158, 11, 0.12);
+        --pending-border: rgba(245, 158, 11, 0.4);
+        --pending-text: #fbbf24;
+        --pending-badge: rgba(245, 158, 11, 0.2);
+        --btn-primary-bg: #f43f5e;
+        --btn-primary-hover: #e11d48;
+        --btn-primary-shadow: rgba(244, 63, 94, 0.35);
+
+        /* Status: Taken (Dark Mode) */
+        --taken-bg: rgba(16, 185, 129, 0.12);
+        --taken-border: rgba(16, 185, 129, 0.4);
+        --taken-text: #34d399;
+        --taken-badge: rgba(16, 185, 129, 0.2);
+        --emerald-solid: #10b981;
+
+        --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+        --shadow-md: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+      }
+    }
+
+    /* ==========================================================================
+       BASE & LAYOUT RESET
+       ========================================================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px 16px 40px;
+      overflow-x: hidden;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ==========================================================================
+       HEADER
+       ========================================================================== */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--emerald-solid);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .today-date {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    /* ==========================================================================
+       PRIMARY STATUS & ACTION HERO CARD
+       ========================================================================== */
+    .hero-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 24px 20px;
+      box-shadow: var(--shadow-md);
+      text-align: center;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .hero-card.is-pending {
+      background: var(--pending-bg);
+      border-color: var(--pending-border);
+    }
+
+    .hero-card.is-taken {
+      background: var(--taken-bg);
+      border-color: var(--taken-border);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .is-pending .status-pill {
+      background: var(--pending-badge);
+      color: var(--pending-text);
+    }
+
+    .is-taken .status-pill {
+      background: var(--taken-badge);
+      color: var(--taken-text);
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .is-pending .status-dot {
+      background: #f59e0b;
+      box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+      animation: pulse-amber 1.8s infinite;
+    }
+
+    .is-taken .status-dot {
+      background: #10b981;
+    }
+
+    @keyframes pulse-amber {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+    }
+
+    .status-headline {
+      font-size: 1.85rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 6px;
+    }
+
+    .is-pending .status-headline {
+      color: var(--pending-text);
+    }
+
+    .is-taken .status-headline {
+      color: var(--taken-text);
+    }
+
+    .status-subtext {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 22px;
+      min-height: 1.4em;
+    }
+
+    /* Massive Thumb-Friendly Primary Button */
+    .btn-take-pill {
+      width: 100%;
+      min-height: 76px;
+      padding: 18px 24px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: var(--btn-primary-bg);
+      color: #ffffff;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      box-shadow: 0 8px 20px var(--btn-primary-shadow);
+      transition: transform 0.12s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-take-pill:hover {
+      background: var(--btn-primary-hover);
+    }
+
+    .btn-take-pill:active {
+      transform: scale(0.97);
+    }
+
+    .btn-take-pill.is-completed {
+      background: var(--emerald-solid);
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28);
+      cursor: default;
+    }
+
+    .btn-take-pill.is-completed:active {
+      transform: none;
+    }
+
+    /* Secondary Undo Button */
+    .undo-wrapper {
+      margin-top: 14px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .btn-undo {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-undo:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       STANDARD SECTION CARDS
+       ========================================================================== */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       STREAK & 14-DAY VISUAL HISTORY GRID
+       ========================================================================== */
+    .streak-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .streak-count {
+      color: var(--emerald-solid);
+      font-weight: 800;
+    }
+
+    .history-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+
+    .day-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 4px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid transparent;
+      gap: 4px;
+    }
+
+    .day-cell.is-today {
+      border-color: var(--text-muted);
+    }
+
+    .day-cell.taken {
+      background: var(--taken-bg);
+      border-color: var(--taken-border);
+    }
+
+    .day-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .day-num {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .day-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+
+    .day-cell.taken .day-icon {
+      background: var(--emerald-solid);
+      color: #ffffff;
+    }
+
+    .day-cell.missed .day-icon {
+      background: transparent;
+      border: 1.5px dashed var(--text-muted);
+      color: var(--text-muted);
+    }
+
+    .day-cell.pending-today .day-icon {
+      background: var(--pending-badge);
+      border: 1.5px solid #f59e0b;
+      color: var(--pending-text);
+    }
+
+    /* ==========================================================================
+       SCROLLABLE RECENT LOG LIST
+       ========================================================================== */
+    .log-list {
+      max-height: 185px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+    }
+
+    .log-date {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .log-time {
+      font-weight: 700;
+      color: var(--taken-text);
+      background: var(--taken-badge);
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+    }
+
+    .empty-logs {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      padding: 18px 0;
+    }
+
+    /* ==========================================================================
+       REMINDER CONTROLS & ANDROID HOME SCREEN TIP
+       ========================================================================== */
+    .reminder-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .time-input-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 170px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    .time-input-group label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    input[type="time"] {
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      width: 100%;
+      outline: none;
+    }
+
+    .btn-secondary {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: var(--border-color);
+    }
+
+    .reminder-note {
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .tip-box {
+      background: var(--bg-subtle);
+      border: 1px dashed var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .tip-icon {
+      font-size: 1.2rem;
+      line-height: 1;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    /* ==========================================================================
+       CUSTOM TOAST / IN-APP MESSAGE BANNER (No alert() or confirm())
+       ========================================================================== */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      z-index: 1000;
+      opacity: 0;
+      transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .toast {
+        background: #f8fafc;
+        color: #0f172a;
+      }
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <main class="app-container">
+    <!-- Top Header -->
+    <header>
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/>
+            <path d="m8.5 8.5 7 7"/>
+          </svg>
+        </div>
+        <h1>Daily Pill</h1>
+      </div>
+      <div class="today-date" id="headerDate">--</div>
+    </header>
+
+    <!-- Primary Status & Massive Action Card -->
+    <section class="hero-card is-pending" id="heroCard" aria-live="polite">
+      <div class="status-pill">
+        <span class="status-dot"></span>
+        <span id="statusBadgeText">Action Needed</span>
+      </div>
+
+      <h2 class="status-headline" id="statusHeadline">NOT TAKEN YET</h2>
+      <p class="status-subtext" id="statusSubtext">Tap below right after you swallow your pill.</p>
+
+      <button type="button" class="btn-take-pill" id="takePillBtn">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span id="takePillBtnLabel">I TOOK MY PILL</span>
+      </button>
+
+      <!-- Subtle Undo Option (Only visible when taken today) -->
+      <div class="undo-wrapper hidden" id="undoWrapper">
+        <button type="button" class="btn-undo" id="undoBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7v6h6"></path>
+            <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+          </svg>
+          <span id="undoBtnLabel">Undo / Reset Today</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Streak & 14-Day Visual Grid -->
+    <section class="card">
+      <div class="card-header">
+        <h3 class="card-title">Last 14 Days</h3>
+        <div class="streak-badge" title="Consecutive days taken">
+          <span>🔥 Streak:</span>
+          <span class="streak-count" id="streakCount">0 days</span>
+        </div>
+      </div>
+      <div class="history-grid" id="historyGrid" aria-label="14-day pill intake history"></div>
+    </section>
+
+    <!-- Scrollable Recent Log List -->
+    <section class="card">
+      <div class="card-header">
+        <h3 class="card-title">Recent Log</h3>
+        <span style="font-size: 0.78rem; color: var(--text-muted);" id="totalLogsCount">0 logged</span>
+      </div>
+      <div class="log-list" id="logList">
+        <div class="empty-logs">No doses recorded yet.</div>
+      </div>
+    </section>
+
+    <!-- Optional Local Browser Reminder -->
+    <section class="card">
+      <div class="card-header">
+        <h3 class="card-title">Daily Alert & Reminder</h3>
+      </div>
+      <div class="reminder-row">
+        <div class="time-input-group">
+          <label for="reminderTime">Target Time:</label>
+          <input type="time" id="reminderTime" value="09:00" />
+        </div>
+        <button type="button" class="btn-secondary" id="enableNotifBtn">Enable Alerts</button>
+        <button type="button" class="btn-secondary" id="testAlertBtn">Test Alert</button>
+      </div>
+      <p class="reminder-note" id="reminderStatusText">
+        Set your target time. While this page is open in a tab, it will alert you if today's pill isn't logged yet.
+      </p>
+    </section>
+
+    <!-- Android Home Screen Tip -->
+    <aside class="tip-box">
+      <div class="tip-icon" aria-hidden="true">📱</div>
+      <div>
+        <strong>Put this on your Pixel Home Screen:</strong> Open this page in <strong>Chrome</strong>, tap the <strong>⋮ (three dots)</strong> menu in the top-right corner, and tap <strong>"Add to Home screen"</strong> → <strong>"Install"</strong> (or "Add"). It launches full-screen like a native app.
+      </div>
+    </aside>
+  </main>
+
+  <!-- Toast Message Banner -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /**
+     * Daily Pill Tracker - Self-Contained LocalStorage State & UI Engine
+     */
+    (function () {
+      const STORAGE_KEY = 'daily_pill_tracker_logs_v1';
+      const SETTINGS_KEY = 'daily_pill_tracker_settings_v1';
+
+      // DOM Elements
+      const headerDateEl = document.getElementById('headerDate');
+      const heroCardEl = document.getElementById('heroCard');
+      const statusBadgeTextEl = document.getElementById('statusBadgeText');
+      const statusHeadlineEl = document.getElementById('statusHeadline');
+      const statusSubtextEl = document.getElementById('statusSubtext');
+      const takePillBtn = document.getElementById('takePillBtn');
+      const takePillBtnLabel = document.getElementById('takePillBtnLabel');
+      const undoWrapper = document.getElementById('undoWrapper');
+      const undoBtn = document.getElementById('undoBtn');
+      const undoBtnLabel = document.getElementById('undoBtnLabel');
+      const streakCountEl = document.getElementById('streakCount');
+      const historyGridEl = document.getElementById('historyGrid');
+      const logListEl = document.getElementById('logList');
+      const totalLogsCountEl = document.getElementById('totalLogsCount');
+      const reminderTimeInput = document.getElementById('reminderTime');
+      const enableNotifBtn = document.getElementById('enableNotifBtn');
+      const testAlertBtn = document.getElementById('testAlertBtn');
+      const reminderStatusTextEl = document.getElementById('reminderStatusText');
+      const toastEl = document.getElementById('toast');
+
+      let undoConfirmTimeout = null;
+      let isConfirmingUndo = false;
+      let lastNotifiedDate = null;
+
+      /**
+       * Returns local YYYY-MM-DD key for a Date object
+       */
+      function getLocalDateKey(dateObj = new Date()) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      /**
+       * Formats a timestamp into a clean local time string (e.g., "8:14 AM")
+       */
+      function formatTime(isoString) {
+        try {
+          const d = new Date(isoString);
+          return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        } catch (e) {
+          return '';
+        }
+      }
+
+      /**
+       * Formats YYYY-MM-DD into a human-readable label (e.g., "Today", "Yesterday", "Fri, Dec 11")
+       */
+      function formatReadableDate(dateKey) {
+        const todayKey = getLocalDateKey(new Date());
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yesterdayKey = getLocalDateKey(yesterday);
+
+        if (dateKey === todayKey) return 'Today';
+        if (dateKey === yesterdayKey) return 'Yesterday';
+
+        const [y, m, d] = dateKey.split('-').map(Number);
+        const localDate = new Date(y, m - 1, d);
+        return localDate.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+      }
+
+      /**
+       * Loads dose dictionary from localStorage: { "YYYY-MM-DD": "ISO_TIMESTAMP" }
+       */
+      function loadLogs() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+          console.error('Error reading logs from localStorage', e);
+          return {};
+        }
+      }
+
+      /**
+       * Saves dose dictionary to localStorage
+       */
+      function saveLogs(logs) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+        } catch (e) {
+          showToast('Unable to save to browser storage.');
+        }
+      }
+
+      /**
+       * Loads settings from localStorage
+       */
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(SETTINGS_KEY);
+          return raw ? JSON.parse(raw) : { reminderTime: '09:00' };
+        } catch (e) {
+          return { reminderTime: '09:00' };
+        }
+      }
+
+      /**
+       * Saves settings to localStorage
+       */
+      function saveSettings(settings) {
+        try {
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        } catch (e) {
+          // Ignore storage quota issues
+        }
+      }
+
+      /**
+       * Shows a non-intrusive bottom toast banner
+       */
+      let toastTimer = null;
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 3000);
+      }
+
+      /**
+       * Plays a gentle Web Audio API chime (zero external sound files)
+       */
+      function playChime(type = 'success') {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          const now = ctx.currentTime;
+          if (type === 'success') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(523.25, now); // C5
+            osc.frequency.setValueAtTime(659.25, now + 0.09); // E5
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+            osc.start(now);
+            osc.stop(now + 0.35);
+          } else {
+            // Alert chime
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(880, now);
+            osc.frequency.setValueAtTime(660, now + 0.15);
+            osc.frequency.setValueAtTime(880, now + 0.3);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+            osc.start(now);
+            osc.stop(now + 0.55);
+          }
+        } catch (e) {
+          // Audio blocked before user interaction
+        }
+      }
+
+      /**
+       * Calculates consecutive day streak ending today (or yesterday if today isn't logged yet)
+       */
+      function calculateStreak(logs) {
+        let streak = 0;
+        const cursor = new Date();
+        const todayKey = getLocalDateKey(cursor);
+
+        // If today is not yet taken, check if yesterday was taken so the active streak stays alive
+        if (!logs[todayKey]) {
+          cursor.setDate(cursor.getDate() - 1);
+        }
+
+        while (true) {
+          const key = getLocalDateKey(cursor);
+          if (logs[key]) {
+            streak++;
+            cursor.setDate(cursor.getDate() - 1);
+          } else {
+            break;
+          }
+        }
+        return streak;
+      }
+
+      /**
+       * Renders the entire UI from current state
+       */
+      function render() {
+        const now = new Date();
+        const todayKey = getLocalDateKey(now);
+        const logs = loadLogs();
+        const takenTimestamp = logs[todayKey];
+
+        // Header Date
+        headerDateEl.textContent = now.toLocaleDateString([], {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric'
+        });
+
+        // Hero Card Status
+        if (takenTimestamp) {
+          heroCardEl.classList.remove('is-pending');
+          heroCardEl.classList.add('is-taken');
+          statusBadgeTextEl.textContent = 'Completed';
+          statusHeadlineEl.textContent = 'TAKEN TODAY';
+          statusSubtextEl.textContent = `Logged at ${formatTime(takenTimestamp)}`;
+
+          takePillBtn.classList.add('is-completed');
+          takePillBtn.disabled = true;
+          takePillBtnLabel.textContent = 'DONE FOR TODAY';
+
+          undoWrapper.classList.remove('hidden');
+        } else {
+          heroCardEl.classList.remove('is-taken');
+          heroCardEl.classList.add('is-pending');
+          statusBadgeTextEl.textContent = 'Action Needed';
+          statusHeadlineEl.textContent = 'NOT TAKEN YET';
+          statusSubtextEl.textContent = 'Tap below right after you swallow your pill.';
+
+          takePillBtn.classList.remove('is-completed');
+          takePillBtn.disabled = false;
+          takePillBtnLabel.textContent = 'I TOOK MY PILL';
+
+          undoWrapper.classList.add('hidden');
+          resetUndoConfirmState();
+        }
+
+        // Streak Counter
+        const streak = calculateStreak(logs);
+        streakCountEl.textContent = `${streak} ${streak === 1 ? 'day' : 'days'}`;
+
+        // 14-Day Visual Grid (Oldest on left -> Today on bottom-right)
+        historyGridEl.innerHTML = '';
+        for (let i = 13; i >= 0; i--) {
+          const d = new Date(now);
+          d.setDate(now.getDate() - i);
+          const key = getLocalDateKey(d);
+          const isToday = i === 0;
+          const isTaken = Boolean(logs[key]);
+
+          const cell = document.createElement('div');
+          cell.className = 'day-cell';
+          if (isToday) cell.classList.add('is-today');
+
+          if (isTaken) {
+            cell.classList.add('taken');
+          } else if (isToday) {
+            cell.classList.add('pending-today');
+          } else {
+            cell.classList.add('missed');
+          }
+
+          const weekdayShort = d.toLocaleDateString([], { weekday: 'narrow' });
+          const dayNum = d.getDate();
+
+          cell.innerHTML = `
+            <span class="day-label">${isToday ? 'NOW' : weekdayShort}</span>
+            <div class="day-icon">${isTaken ? '✓' : isToday ? '!' : '·'}</div>
+            <span class="day-num">${dayNum}</span>
+          `;
+          cell.title = `${formatReadableDate(key)}: ${isTaken ? 'Taken at ' + formatTime(logs[key]) : 'Not logged'}`;
+          historyGridEl.appendChild(cell);
+        }
+
+        // Recent Log List (Sorted newest first)
+        const sortedKeys = Object.keys(logs).sort((a, b) => b.localeCompare(a));
+        totalLogsCountEl.textContent = `${sortedKeys.length} logged`;
+
+        if (sortedKeys.length === 0) {
+          logListEl.innerHTML = '<div class="empty-logs">No doses recorded yet.</div>';
+        } else {
+          logListEl.innerHTML = '';
+          sortedKeys.slice(0, 30).forEach((key) => {
+            const item = document.createElement('div');
+            item.className = 'log-item';
+            item.innerHTML = `
+              <span class="log-date">${formatReadableDate(key)}</span>
+              <span class="log-time">✓ ${formatTime(logs[key])}</span>
+            `;
+            logListEl.appendChild(item);
+          });
+        }
+      }
+
+      /**
+       * Resets the two-tap safety state on the Undo button
+       */
+      function resetUndoConfirmState() {
+        isConfirmingUndo = false;
+        clearTimeout(undoConfirmTimeout);
+        undoBtnLabel.textContent = 'Undo / Reset Today';
+      }
+
+      /**
+       * Primary Action: Record today's pill
+       */
+      takePillBtn.addEventListener('click', () => {
+        const todayKey = getLocalDateKey(new Date());
+        const logs = loadLogs();
+        if (logs[todayKey]) return;
+
+        logs[todayKey] = new Date().toISOString();
+        saveLogs(logs);
+
+        if (navigator.vibrate) {
+          navigator.vibrate([40, 30, 60]);
+        }
+        playChime('success');
+        render();
+        showToast('Pill logged for today!');
+      });
+
+      /**
+       * Secondary Action: Two-tap Undo to prevent accidental resets
+       */
+      undoBtn.addEventListener('click', () => {
+        if (!isConfirmingUndo) {
+          isConfirmingUndo = true;
+          undoBtnLabel.textContent = 'Tap again to confirm reset';
+          undoConfirmTimeout = setTimeout(resetUndoConfirmState, 4000);
+          return;
+        }
+
+        const todayKey = getLocalDateKey(new Date());
+        const logs = loadLogs();
+        delete logs[todayKey];
+        saveLogs(logs);
+
+        resetUndoConfirmState();
+        render();
+        showToast('Today’s entry has been reset.');
+      });
+
+      /**
+       * Notification & Reminder Setup
+       */
+      function updateNotificationStatusUI() {
+        if (!('Notification' in window)) {
+          enableNotifBtn.disabled = true;
+          enableNotifBtn.textContent = 'Unsupported';
+          reminderStatusTextEl.textContent = 'Browser notifications are not supported in this view.';
+          return;
+        }
+
+        if (Notification.permission === 'granted') {
+          enableNotifBtn.textContent = 'Alerts Active ✓';
+          reminderStatusTextEl.textContent = `Browser alerts enabled for ${reminderTimeInput.value} (keep tab open or pinned).`;
+        } else if (Notification.permission === 'denied') {
+          enableNotifBtn.textContent = 'Blocked';
+          reminderStatusTextEl.textContent = 'Notifications are blocked in your browser site settings.';
+        } else {
+          enableNotifBtn.textContent = 'Enable Alerts';
+        }
+      }
+
+      function triggerPillNotification(isTest = false) {
+        playChime('alert');
+        if (navigator.vibrate) {
+          navigator.vibrate([200, 100, 200]);
+        }
+
+        const title = isTest ? 'Test Alert: Daily Pill Tracker' : 'Time to Take Your Pill!';
+        const body = isTest
+          ? 'Alerts are working! Tap to open your tracker.'
+          : "You haven't logged today's pill yet. Tap to confirm once taken.";
+
+        showToast(title);
+
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try {
+            const notif = new Notification(title, {
+              body,
+              tag: 'daily-pill-reminder',
+              renotify: true
+            });
+            notif.onclick = () => {
+              window.focus();
+              notif.close();
+            };
+          } catch (e) {
+            // Fallback for mobile browsers requiring service worker for Notification constructor
+          }
+        }
+      }
+
+      enableNotifBtn.addEventListener('click', async () => {
+        if (!('Notification' in window)) return;
+        try {
+          const perm = await Notification.requestPermission();
+          updateNotificationStatusUI();
+          if (perm === 'granted') {
+            showToast('Browser alerts enabled!');
+          }
+        } catch (e) {
+          showToast('Could not request notification permission.');
+        }
+      });
+
+      testAlertBtn.addEventListener('click', () => {
+        triggerPillNotification(true);
+      });
+
+      reminderTimeInput.addEventListener('change', () => {
+        saveSettings({ reminderTime: reminderTimeInput.value });
+        lastNotifiedDate = null; // Allow alert for newly selected time today
+        updateNotificationStatusUI();
+        showToast(`Reminder time saved: ${reminderTimeInput.value}`);
+      });
+
+      /**
+       * Background Clock Check (Checks every 20s for target time & midnight date rollover)
+       */
+      let renderedDateKey = getLocalDateKey(new Date());
+      setInterval(() => {
+        const now = new Date();
+        const currentKey = getLocalDateKey(now);
+
+        // Automatically refresh UI if midnight passed while page stayed open
+        if (currentKey !== renderedDateKey) {
+          renderedDateKey = currentKey;
+          render();
+        }
+
+        // Check if target reminder time was reached and today's pill is still pending
+        const logs = loadLogs();
+        if (!logs[currentKey] && lastNotifiedDate !== currentKey) {
+          const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          if (currentHHMM === reminderTimeInput.value) {
+            lastNotifiedDate = currentKey;
+            triggerPillNotification(false);
+          }
+        }
+      }, 20000);
+
+      // Re-render when switching back to the app/tab on phone
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          render();
+        }
+      });
+
+      // Initialize App
+      const savedSettings = loadSettings();
+      if (savedSettings.reminderTime) {
+        reminderTimeInput.value = savedSettings.reminderTime;
+      }
+      updateNotificationStatusUI();
+      render();
+    })();
+  </script>
+</body>
+</html>
